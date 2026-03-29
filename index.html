@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Claude Code Dashboard</title>
+<style>
+:root{--bg:#0a0a0f;--s1:#12121a;--s2:#1a1a26;--s3:#22222f;--bd:#2a2a3a;--tx:#e4e4ef;--dim:#8888a0;--ac:#7c6aef;--ac2:#4ecdc4;--ac3:#ff6b6b;--ac4:#ffd93d;--ac5:#6bcb77;--g1:linear-gradient(135deg,#7c6aef,#4ecdc4);--g2:linear-gradient(135deg,#ff6b6b,#ffd93d);--g3:linear-gradient(135deg,#4ecdc4,#6bcb77)}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--tx);min-height:100vh;display:flex}
+.m{font-family:'SF Mono',Menlo,Consolas,monospace}.h{display:none!important}
+
+/* Sidebar */
+.side{width:240px;min-height:100vh;background:var(--s1);border-right:1px solid var(--bd);flex-shrink:0;overflow-y:auto;position:sticky;top:0;max-height:100vh}
+.side-head{padding:16px;font-size:13px;font-weight:700;background:var(--g1);-webkit-background-clip:text;-webkit-text-fill-color:transparent;border-bottom:1px solid var(--bd)}
+.side-label{font-size:9px;text-transform:uppercase;letter-spacing:1.5px;color:var(--dim);padding:14px 14px 8px}
+.pnav{list-style:none}
+.pnav li{padding:8px 14px;cursor:pointer;font-size:12px;display:flex;align-items:center;gap:8px;border-left:3px solid transparent;transition:background .1s}
+.pnav li:hover{background:var(--s2)}
+.pnav li.on{background:var(--s2);border-left-color:var(--ac);color:#fff}
+.pnav .d{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.pnav .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pnav .c{font-size:9px;color:var(--dim);min-width:22px;text-align:right}
+.pnav .badge{font-size:8px;padding:1px 4px;border-radius:4px;font-weight:700;flex-shrink:0}
+.side-stats{padding:10px 14px;border-top:1px solid var(--bd);font-size:10px;color:var(--dim);display:flex;flex-direction:column;gap:4px}
+.side-stats span b{color:var(--tx)}
+
+/* Main */
+.main{flex:1;padding:20px 24px;overflow-y:auto;min-width:0}
+.header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--bd)}
+.tabs{display:flex;gap:3px}
+.tab{padding:6px 13px;border-radius:6px;font-size:11px;cursor:pointer;background:var(--s2);border:1px solid var(--bd);color:var(--dim);transition:all .15s}
+.tab.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.tab:hover:not(.on){border-color:var(--ac)}
+
+/* KPI */
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:16px}
+.k{background:var(--s1);border:1px solid var(--bd);border-radius:8px;padding:12px 14px;position:relative;overflow:hidden}
+.k::before{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+.k:nth-child(1)::before{background:var(--g1)}.k:nth-child(2)::before{background:var(--g2)}.k:nth-child(3)::before{background:var(--g3)}.k:nth-child(4)::before{background:var(--g2)}.k:nth-child(5)::before{background:var(--g1)}.k:nth-child(6)::before{background:var(--g3)}
+.k .l{font-size:9px;text-transform:uppercase;letter-spacing:.7px;color:var(--dim);margin-bottom:4px}
+.k .v{font-size:20px;font-weight:800;letter-spacing:-1px}
+.k .s{font-size:9px;color:var(--dim);margin-top:2px}
+
+/* Grid */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:10px}
+
+/* Panel */
+.p{background:var(--s1);border:1px solid var(--bd);border-radius:8px;padding:14px}
+.pt{font-size:10px;font-weight:600;color:var(--dim);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px}
+
+/* Bar chart */
+.bc{display:flex;flex-direction:column;gap:5px}
+.br{display:flex;align-items:center;gap:6px}
+.bl{font-size:10px;width:95px;text-align:right;color:var(--dim);flex-shrink:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bt{flex:1;height:18px;background:var(--s2);border-radius:4px;overflow:hidden}
+.bf{height:100%;border-radius:4px;transition:width .4s cubic-bezier(.22,1,.36,1);min-width:2px}
+.bv{font-size:10px;width:50px;text-align:right;font-weight:600}
+
+/* Donut */
+.dw{display:flex;align-items:center;gap:16px}
+.ds{width:110px;height:110px}
+.dl{display:flex;flex-direction:column;gap:4px}
+.di{display:flex;align-items:center;gap:5px;font-size:10px}
+.dd{width:8px;height:8px;border-radius:2px;flex-shrink:0}
+
+/* Session list */
+.sl{display:flex;flex-direction:column;gap:5px;max-height:300px;overflow-y:auto}
+.si{display:flex;align-items:center;gap:7px;padding:7px 9px;background:var(--s2);border-radius:6px;font-size:10px}
+.si .sd{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+
+/* Daily chart */
+.dc{display:flex;align-items:flex-end;gap:2px;height:90px}
+.db{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;height:100%;justify-content:flex-end}
+.dbar{width:100%;border-radius:2px 2px 0 0;min-height:1px;cursor:pointer;position:relative}
+.dbar[data-t]:hover::after{content:attr(data-t);position:absolute;bottom:105%;left:50%;transform:translateX(-50%);background:#333;color:#fff;padding:2px 5px;border-radius:3px;font-size:8px;white-space:nowrap;z-index:10}
+.dlbl{font-size:7px;color:var(--dim);writing-mode:vertical-lr;transform:rotate(180deg)}
+
+/* Heatmap */
+.hm{display:grid;grid-template-columns:repeat(24,1fr);gap:2px}
+.hc{aspect-ratio:1;border-radius:3px;background:var(--s2);cursor:pointer;transition:transform .15s;position:relative}
+.hc:hover{transform:scale(1.3);z-index:2}
+.hc[data-t]:hover::after{content:attr(data-t);position:absolute;bottom:120%;left:50%;transform:translateX(-50%);background:#333;color:#fff;padding:2px 5px;border-radius:3px;font-size:8px;white-space:nowrap;z-index:10}
+.hl{display:grid;grid-template-columns:repeat(24,1fr);gap:2px;margin-top:2px}
+.hl span{font-size:7px;color:var(--dim);text-align:center}
+
+/* Token bar */
+.tb{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--s1)}
+.ts{height:100%}
+.tl{display:flex;justify-content:space-between;font-size:8px;color:var(--dim);margin-bottom:2px}
+
+/* File tree */
+.tree{background:var(--s1);border:1px solid var(--bd);border-radius:8px;padding:16px;margin-bottom:10px}
+.tree-head{font-size:13px;font-weight:700;margin-bottom:12px;display:flex;align-items:center;gap:6px;color:var(--ac4)}
+.tree-root>.ti{padding-left:0}.tree-root>.ti::before{display:none}
+.tdir{font-weight:700;font-size:12px;padding:5px 0 2px;display:flex;align-items:center;gap:5px;cursor:default}
+.tdir .desc{font-size:9px;color:var(--dim);font-weight:400;font-style:italic;margin-left:6px}
+.tn{position:relative;padding-left:18px;border-left:1px solid var(--bd);margin-left:8px}
+.ti{display:flex;align-items:center;gap:6px;padding:4px 0;position:relative;cursor:pointer;border-radius:4px;padding-right:6px;transition:background .1s}
+.ti:hover{background:var(--s2)}
+.ti.selected{background:var(--s3);outline:1px solid var(--ac)}
+.ti::before{content:'';position:absolute;left:-18px;top:50%;width:16px;height:1px;background:var(--bd)}
+.ti .ic{font-size:12px;flex-shrink:0;width:16px;text-align:center}
+.ti .fn{font-weight:600;font-size:11px}
+.ti .fd{font-size:9px;color:var(--dim);font-style:italic;margin-left:4px}
+.ti .fm{font-size:9px;color:var(--dim);margin-left:auto;display:flex;gap:8px}
+
+/* Content viewer */
+.viewer{background:var(--s1);border:1px solid var(--bd);border-radius:8px;margin-top:10px;overflow:hidden;animation:slideIn .2s}
+@keyframes slideIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.viewer-bar{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--s2);border-bottom:1px solid var(--bd)}
+.viewer-bar .vname{font-size:12px;font-weight:700;display:flex;align-items:center;gap:6px}
+.viewer-bar .vmeta{font-size:9px;color:var(--dim);display:flex;gap:10px}
+.viewer-bar .vclose{cursor:pointer;color:var(--dim);font-size:14px;padding:2px 6px;border-radius:4px}
+.viewer-bar .vclose:hover{background:var(--s3);color:var(--tx)}
+.viewer-body{padding:14px;font-size:11px;line-height:1.7;white-space:pre-wrap;word-break:break-word;max-height:500px;overflow-y:auto;color:var(--dim)}
+.viewer-body h1,.viewer-body h2,.viewer-body h3{color:var(--ac2);margin:10px 0 4px;font-size:13px}
+.viewer-body code{background:var(--s3);padding:1px 4px;border-radius:3px;font-size:10px}
+.viewer-body pre{background:var(--s3);padding:8px;border-radius:5px;overflow-x:auto;margin:6px 0}
+.viewer-body strong{color:var(--tx)}
+
+/* Memory card */
+.mc{background:var(--s2);border-radius:6px;padding:8px 10px;cursor:pointer;transition:background .1s;font-size:10px}
+.mc:hover{background:var(--s3)}
+
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--bd);border-radius:2px}
+.loading{display:flex;align-items:center;justify-content:center;min-height:100vh;width:100%}
+.spinner{width:30px;height:30px;border:2px solid var(--bd);border-top-color:var(--ac);border-radius:50%;animation:sp .7s linear infinite;margin-right:10px}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media(max-width:900px){.side{width:200px}.kpi{grid-template-columns:repeat(3,1fr)}.g2,.g3{grid-template-columns:1fr}}
+@media(max-width:700px){.side{display:none}.main{padding:14px}}
+</style>
+</head>
+<body>
+<div id="ld" class="loading"><div class="spinner"></div><span style="color:var(--dim);font-size:13px">Loading...</span></div>
+
+<div id="side" class="side h">
+  <div class="side-head">Claude Code Dashboard</div>
+  <div class="side-label">Projects</div>
+  <ul class="pnav" id="pnav"></ul>
+  <div id="sideStats" class="side-stats"></div>
+</div>
+
+<div id="main" class="main h">
+  <div class="header">
+    <div class="tabs">
+      <div class="tab on" data-v="overview">Overview</div>
+      <div class="tab" data-v="project">Project</div>
+      <div class="tab" data-v="tokens">Tokens</div>
+      <div class="tab" data-v="tools">Tools</div>
+    </div>
+    <div class="m" style="font-size:10px;color:var(--dim)" id="genAt"></div>
+  </div>
+  <div id="v-overview"></div>
+  <div id="v-project" class="h"></div>
+  <div id="v-tokens" class="h"></div>
+  <div id="v-tools" class="h"></div>
+</div>
+
+<script>
+const CL=['#7c6aef','#4ecdc4','#ff6b6b','#ffd93d','#6bcb77','#e056a0','#56b4e0','#ff9f43','#a29bfe','#fd79a8','#74b9ff','#55efc4'];
+const TC={input:'#7c6aef',output:'#ff6b6b',cache_read:'#4ecdc4',cache_creation:'#ffd93d'};
+let D=null,curProj=null;
+const $=id=>document.getElementById(id);
+function F(n){if(n>=1e9)return(n/1e9).toFixed(1)+'B';if(n>=1e6)return(n/1e6).toFixed(1)+'M';if(n>=1e3)return(n/1e3).toFixed(1)+'K';return n.toLocaleString()}
+function P(n,t){return t?Math.round(n/t*100)+'%':'0%'}
+function pt(p){const t=p.total_tokens;return t.input+t.output+t.cache_read+t.cache_creation}
+function st(s){const t=s.tokens;return t.input+t.output+t.cache_read+t.cache_creation}
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function md(s){return esc(s).replace(/^### (.+)$/gm,'<h3>$1</h3>').replace(/^## (.+)$/gm,'<h2>$1</h2>').replace(/^# (.+)$/gm,'<h1>$1</h1>').replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>').replace(/^- (.+)$/gm,'&bull; $1')}
+
+// Tabs
+function view(v){document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.v===v));['overview','project','tokens','tools'].forEach(id=>$('v-'+id).classList.toggle('h',id!==v))}
+document.addEventListener('click',e=>{if(e.target.classList.contains('tab')){const v=e.target.dataset.v;view(v);if(v==='project'&&curProj)rProject(curProj)}});
+
+// Helpers
+function kpi(items){return`<div class="kpi">${items.map(i=>`<div class="k"><div class="l">${i[0]}</div><div class="v m">${i[1]}</div><div class="s">${i[2]||''}</div></div>`).join('')}</div>`}
+function bar(el,items,cf,ff){const mx=items.length?Math.max(...items.map(i=>i.c)):1;el.innerHTML=items.slice(0,14).map((it,i)=>`<div class="br"><div class="bl m" title="${it.n}">${it.n.length>13?it.n.slice(0,12)+'..':it.n}</div><div class="bt"><div class="bf" style="width:${(it.c/mx)*100}%;background:${cf(i)}"></div></div><div class="bv m">${(ff||F)(it.c)}</div></div>`).join('')}
+function donut(el,ent,tot){const r=42,ci=2*Math.PI*r;let o=0,pa='';ent.forEach(([l,c,co])=>{const d=(c/tot)*ci;pa+=`<circle cx="55" cy="55" r="${r}" fill="none" stroke="${co}" stroke-width="12" stroke-dasharray="${d} ${ci-d}" stroke-dashoffset="${-o}"/>`;o+=d});el.innerHTML=`<svg class="ds" viewBox="0 0 110 110"><circle cx="55" cy="55" r="${r}" fill="none" stroke="var(--s2)" stroke-width="12"/>${pa}<text x="55" y="53" text-anchor="middle" fill="var(--tx)" font-size="14" font-weight="800">${F(tot)}</text><text x="55" y="65" text-anchor="middle" fill="var(--dim)" font-size="8">total</text></svg><div class="dl">${ent.map(([l,c,co])=>`<div class="di"><div class="dd" style="background:${co}"></div><span style="color:var(--dim);min-width:70px">${l}</span><span class="m" style="font-weight:700">${F(c)}</span><span style="color:var(--dim)">${P(c,tot)}</span></div>`).join('')}</div>`}
+
+// === SIDEBAR ===
+function buildSide(){
+  const projs=Object.values(D.projects).sort((a,b)=>pt(b)-pt(a));
+  const nav=$('pnav');
+  nav.innerHTML=`<li class="on" data-p="__all"><div class="d" style="background:var(--ac)"></div><div class="n">All Projects</div><div class="c">${D.summary.total_sessions}</div></li>`+
+    projs.map((p,i)=>{
+      const tree=(D.project_trees||{})[p.name]||[];
+      const hasConfig=tree.length>0;
+      const skills=(D.skills||[]).filter(s=>s.project===p.name).length;
+      const agents=(D.custom_agents||[]).filter(a=>a.project===p.name).length;
+      let badges='';
+      if(D.claude_mds[p.name]) badges+=`<span class="badge" style="background:#4ecdc422;color:var(--ac2)">MD</span>`;
+      if(skills) badges+=`<span class="badge" style="background:#ffd93d22;color:var(--ac4)">${skills}sk</span>`;
+      if(agents) badges+=`<span class="badge" style="background:#ff6b6b22;color:var(--ac3)">${agents}ag</span>`;
+      return`<li data-p="${p.name}"><div class="d" style="background:${CL[i%CL.length]}"></div><div class="n">${p.name}</div>${badges}<div class="c">${F(pt(p))}</div></li>`;
+    }).join('');
+
+  nav.querySelectorAll('li').forEach(li=>li.addEventListener('click',()=>{
+    nav.querySelectorAll('li').forEach(l=>l.classList.remove('on'));li.classList.add('on');
+    const pn=li.dataset.p;
+    if(pn==='__all'){curProj=null;view('overview')}
+    else{curProj=pn;view('project');rProject(pn)}
+  }));
+
+  // Stats
+  const s=D.summary;
+  $('sideStats').innerHTML=`<span><b>${s.total_projects}</b> projects</span><span><b>${s.total_sessions}</b> sessions</span><span><b>${F(s.grand_total_tokens)}</b> tokens</span><span><b>${(D.skills||[]).length}</b> skills / <b>${(D.custom_agents||[]).length}</b> agents</span>`;
+}
+
+// === OVERVIEW ===
+function rOverview(){
+  const s=D.summary,t=s.total_tokens,sc=D.stats_cache;
+  const tc=D.sessions.reduce((a,s)=>a+Object.values(s.tool_calls).reduce((x,y)=>x+y,0),0);
+  const tm=D.sessions.reduce((a,s)=>a+s.message_count,0);
+
+  let h=kpi([['Total Tokens',F(s.grand_total_tokens),F(t.output)+' output'],['Projects',s.total_projects,s.total_sessions+' sessions'],['Tool Calls',F(tc),Math.round(tc/Math.max(s.total_sessions,1))+' avg'],['Messages',F(tm)],['Cache Read',F(t.cache_read),P(t.cache_read,s.grand_total_tokens)],['Output',F(t.output),P(t.output,s.grand_total_tokens)]]);
+
+  h+=`<div class="g2"><div class="p"><div class="pt">Daily Tokens (30d)</div><div class="dc" id="oDT"></div></div><div class="p"><div class="pt">Daily Activity</div><div class="dc" id="oDA"></div></div></div>`;
+  h+=`<div class="g3"><div class="p"><div class="pt">Projects by Tokens</div><div class="bc" id="oPR"></div></div><div class="p"><div class="pt">Top Tools</div><div class="bc" id="oTR"></div></div><div class="p"><div class="pt">Token Distribution</div><div class="dw" id="oTD"></div></div></div>`;
+  h+=`<div class="p" style="margin-bottom:10px"><div class="pt">Hourly Heatmap</div><div class="hm" id="oHM"></div><div class="hl" id="oHL"></div></div>`;
+
+  $('v-overview').innerHTML=h;
+
+  const dt=(sc.dailyModelTokens||[]).slice(-30);
+  if(dt.length){const mx=Math.max(...dt.map(d=>Object.values(d.tokensByModel||{}).reduce((a,b)=>a+b,0)));$('oDT').innerHTML=dt.map(d=>{const v=Object.values(d.tokensByModel||{}).reduce((a,b)=>a+b,0);return`<div class="db"><div class="dbar" style="height:${Math.max(2,(v/mx)*100)}%;background:var(--ac)" data-t="${d.date}: ${F(v)}"></div><div class="dlbl">${d.date.slice(5)}</div></div>`}).join('')}
+  const da=(sc.dailyActivity||[]).slice(-30);
+  if(da.length){const mx=Math.max(...da.map(d=>d.toolCallCount||0));$('oDA').innerHTML=da.map(d=>`<div class="db"><div class="dbar" style="height:${Math.max(2,((d.toolCallCount||0)/mx)*100)}%;background:var(--ac2)" data-t="${d.date}: ${d.toolCallCount} tools"></div><div class="dlbl">${d.date.slice(5)}</div></div>`).join('')}
+
+  bar($('oPR'),Object.values(D.projects).map(p=>({n:p.name,c:pt(p)})).sort((a,b)=>b.c-a.c),i=>CL[i%CL.length]);
+  const tools={};D.sessions.forEach(s=>Object.entries(s.tool_calls).forEach(([n,c])=>tools[n]=(tools[n]||0)+c));
+  bar($('oTR'),Object.entries(tools).map(([n,c])=>({n,c})).sort((a,b)=>b.c-a.c),i=>CL[i%CL.length]);
+  donut($('oTD'),[['Cache Read',t.cache_read,'#4ecdc4'],['Cache Create',t.cache_creation,'#ffd93d'],['Output',t.output,'#ff6b6b'],['Input',t.input,'#7c6aef']],s.grand_total_tokens);
+
+  const hc=sc.hourCounts||{};const hrs=Array.from({length:24},(_,i)=>hc[i]||0);const mxH=Math.max(...hrs,1);
+  $('oHM').innerHTML=hrs.map((c,h)=>`<div class="hc" style="background:${c===0?'var(--s2)':`rgba(124,106,239,${.15+(c/mxH)*.85})`}" data-t="${h}:00 - ${c}"></div>`).join('');
+  $('oHL').innerHTML=hrs.map((_,h)=>`<span>${h}</span>`).join('');
+}
+
+// === FILE TREE ===
+const ICONS={'claude-md':'\u{1F4D8}','claude-local-md':'\u{1F512}','settings':'\u2699\uFE0F','settings-local':'\u{1F527}','command':'\u{1F4AC}','rule':'\u{1F4CB}','skill':'\u26A1','agent':'\u{1F9E0}','hook':'\u{1F517}','file':'\u{1F4C4}'};
+const DESCS={'claude-md':'team instructions, committed','claude-local-md':'personal overrides, gitignored','settings':'permissions + config','settings-local':'personal permissions','command':'slash command','rule':'modular instruction','skill':'auto-invoked workflow','agent':'subagent persona','hook':'shell hook script'};
+const DCOL={'commands':'var(--ac)','rules':'var(--ac5)','skills':'var(--ac4)','agents':'var(--ac3)','hooks':'var(--ac4)'};
+const DICONS={'commands':'\u{1F4AC}','rules':'\u{1F4CB}','skills':'\u26A1','agents':'\u{1F9E0}','hooks':'\u{1F517}'};
+const DDESCS={'commands':'custom slash commands','rules':'modular instruction files','skills':'auto-invoked workflows','agents':'subagent personas','hooks':'shell hook scripts'};
+
+function fileTree(projName){
+  const tree=(D.project_trees||{})[projName];
+  if(!tree||!tree.length) return'<div class="p" style="font-size:11px;color:var(--dim);text-align:center;padding:20px">No .claude/ configuration found</div>';
+
+  const dirs={};const rootFiles=[];
+  tree.forEach(f=>{
+    const parts=f.path.split('/');
+    if(parts[0]!=='.claude'||parts.length<=2){rootFiles.push(f);return}
+    const d=parts[1];if(!dirs[d])dirs[d]=[];
+    dirs[d].push({...f,rel:parts.slice(2).join('/')});
+  });
+
+  let h=`<div class="tree"><div class="tree-head">\u{1F4C2} ${projName}/</div><div class="tree-root">`;
+
+  rootFiles.forEach(f=>{
+    const fn=f.path.split('/').pop();
+    const col={'claude-md':'var(--ac2)','claude-local-md':'var(--dim)','settings':'var(--ac4)','settings-local':'var(--dim)'}[f.type]||'var(--tx)';
+    h+=treeItem(f,fn,col,projName);
+  });
+
+  ['commands','rules','skills','agents','hooks'].forEach(dn=>{
+    if(!dirs[dn])return;
+    const col=DCOL[dn]||'var(--tx)';
+    h+=`<div style="margin-top:4px"><div class="tdir"><span>${DICONS[dn]||'\u{1F4C1}'}</span><span style="color:${col}">${dn}/</span><span class="desc">${DDESCS[dn]||''}</span></div><div class="tn">`;
+
+    const subDirs={},direct=[];
+    dirs[dn].forEach(f=>{const p=f.rel.split('/');if(p.length>1){const sd=p[0];if(!subDirs[sd])subDirs[sd]=[];subDirs[sd].push({...f,leaf:p.slice(1).join('/')})}else direct.push(f)});
+
+    direct.forEach(f=>h+=treeItem(f,f.rel,col,projName));
+    Object.entries(subDirs).forEach(([sd,files])=>{
+      h+=`<div class="ti" style="cursor:default"><span class="ic">\u{1F4C1}</span><span class="fn" style="color:${col}">${sd}/</span></div><div class="tn">`;
+      files.forEach(f=>h+=treeItem(f,f.leaf,col,projName));
+      h+=`</div>`;
+    });
+    h+=`</div></div>`;
+  });
+
+  // Remaining dirs
+  Object.keys(dirs).filter(d=>!['commands','rules','skills','agents','hooks'].includes(d)).forEach(dn=>{
+    h+=`<div style="margin-top:4px"><div class="tdir"><span>\u{1F4C1}</span><span>${dn}/</span></div><div class="tn">`;
+    dirs[dn].forEach(f=>h+=treeItem(f,f.rel,'var(--dim)',projName));
+    h+=`</div></div>`;
+  });
+
+  h+=`</div></div>`;
+  return h;
+}
+
+function treeItem(f,displayName,color,projName){
+  const icon=ICONS[f.type]||'\u{1F4C4}';
+  const desc=DESCS[f.type]||'';
+  const fid=btoa(f.path).replace(/[^a-zA-Z0-9]/g,'');
+  return`<div class="ti" onclick="showFile('${projName}','${esc(f.path)}','${fid}')" id="ti_${fid}">
+    <span class="ic">${icon}</span>
+    <span class="fn" style="color:${color}">${displayName}</span>
+    <span class="fd">${desc}</span>
+    <span class="fm m"><span>${f.lines?f.lines+'L':''}</span><span>${(f.size/1024).toFixed(1)}K</span><span>${(f.modified||'').slice(0,10)}</span></span>
+  </div>`;
+}
+
+window.showFile=function(projName,filePath,fid){
+  // Highlight selected
+  document.querySelectorAll('.ti.selected').forEach(el=>el.classList.remove('selected'));
+  const el=$('ti_'+fid);if(el)el.classList.add('selected');
+
+  // Find content
+  let content='',meta={};
+  const fileName=filePath.split('/').pop();
+
+  // Check CLAUDE.md
+  if(filePath==='CLAUDE.md'||filePath==='CLAUDE.local.md'){
+    const m=D.claude_mds[projName];
+    if(m){content=m.content;meta={lines:m.lines,size:m.size_bytes,created:(m.created||'').slice(0,10),modified:(m.modified||'').slice(0,10),accessed:(m.accessed||'').slice(0,10),headings:(m.headings||[]).length}}
+  }
+
+  // Check skills
+  if(!content)(D.skills||[]).forEach(s=>{if(s.project===projName&&filePath.includes(s.name)){content=s.content;meta={lines:s.lines,size:s.size_bytes,modified:(s.modified||'').slice(0,10),desc:s.description,invocable:s.user_invocable}}});
+
+  // Check agents
+  if(!content)(D.custom_agents||[]).forEach(a=>{if(a.project===projName&&filePath.includes(a.name)){content=a.content;meta={lines:a.lines,size:a.size_bytes,modified:(a.modified||'').slice(0,10),model:a.model,desc:a.description}}});
+
+  // Check hooks
+  if(!content)(D.hooks||[]).forEach(h=>{if(h.project===projName&&filePath.includes(h.name)){content=h.content;meta={size:h.size_bytes,modified:(h.modified||'').slice(0,10)}}});
+
+  // Check configs
+  if(!content&&(fileName==='settings.json'||fileName==='settings.local.json')){
+    const cfg=D.project_configs[projName];
+    if(cfg&&cfg.settings) content=JSON.stringify(cfg.settings,null,2);
+  }
+
+  if(!content){content='(Content not available)'}
+
+  // Build viewer
+  let metaHtml=Object.entries(meta).filter(([k,v])=>v).map(([k,v])=>`<span>${k}: <b style="color:var(--tx)">${v}</b></span>`).join('');
+
+  // Headings TOC for CLAUDE.md
+  let tocHtml='';
+  if(meta.headings&&D.claude_mds[projName]){
+    const headings=D.claude_mds[projName].headings||[];
+    if(headings.length){
+      tocHtml=`<div style="padding:10px 14px;border-bottom:1px solid var(--bd)"><div style="font-size:9px;text-transform:uppercase;color:var(--dim);letter-spacing:.5px;margin-bottom:6px">Table of Contents</div><div style="display:flex;flex-wrap:wrap;gap:3px">${headings.map(h=>{const lv=(h.match(/^#+/)||[''])[0].length;const tx=h.replace(/^#+\s*/,'');const co=['','var(--ac)','var(--ac2)','var(--ac4)','var(--dim)'][lv]||'var(--dim)';return`<span style="font-size:${Math.max(9,12-lv)}px;padding:2px 6px;border-radius:4px;background:var(--s2);color:${co}">${esc(tx)}</span>`}).join('')}</div></div>`;
+    }
+  }
+
+  const viewerEl=$('fileViewer');
+  viewerEl.innerHTML=`<div class="viewer">
+    <div class="viewer-bar">
+      <div class="vname"><span>${ICONS[getFileType(filePath)]||'\u{1F4C4}'}</span>${esc(filePath)}</div>
+      <div style="display:flex;align-items:center;gap:12px"><div class="vmeta">${metaHtml}</div><div class="vclose" onclick="$('fileViewer').innerHTML='';document.querySelectorAll('.ti.selected').forEach(e=>e.classList.remove('selected'))">&#x2715;</div></div>
+    </div>
+    ${tocHtml}
+    <div class="viewer-body">${fileName.endsWith('.json')?'<pre>'+esc(content)+'</pre>':md(content)}</div>
+  </div>`;
+  viewerEl.scrollIntoView({behavior:'smooth',block:'nearest'});
+};
+
+function getFileType(path){
+  if(path==='CLAUDE.md')return'claude-md';
+  if(path==='CLAUDE.local.md')return'claude-local-md';
+  if(path.includes('settings.local'))return'settings-local';
+  if(path.includes('settings.json'))return'settings';
+  if(path.includes('SKILL.md'))return'skill';
+  if(path.includes('agents/'))return'agent';
+  if(path.includes('hooks/'))return'hook';
+  if(path.includes('rules/'))return'rule';
+  if(path.includes('commands/'))return'command';
+  return'file';
+}
+
+// === PROJECT DETAIL ===
+function rProject(name){
+  const p=D.projects[name];if(!p)return;
+  const t=p.total_tokens,total=pt(p);
+  const tc=Object.values(p.total_tool_calls).reduce((a,b)=>a+b,0);
+  const cr=total>0?Math.round(t.cache_read/total*100):0;
+  const pi=Object.values(D.projects).sort((a,b)=>pt(b)-pt(a)).findIndex(x=>x.name===name);
+  const color=CL[pi%CL.length];
+  const projSkills=(D.skills||[]).filter(s=>s.project===name);
+  const projAgents=(D.custom_agents||[]).filter(a=>a.project===name);
+  const projMem=(D.memory_files||{})[name]||[];
+
+  let h=kpi([['Total Tokens',F(total),P(total,D.summary.grand_total_tokens)+' of all'],['Sessions',p.session_count],['Tool Calls',F(tc),Math.round(tc/Math.max(p.session_count,1))+' avg'],['Output',F(t.output),P(t.output,total)],['Cache Hit',cr+'%',F(t.cache_read)],['Messages',F(p.total_messages),p.total_user_messages+' user']]);
+
+  // Token bar
+  h+=`<div class="p" style="margin-bottom:10px"><div class="pt" style="display:flex;align-items:center;gap:6px"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${color}"></span>${name} Token Breakdown</div>
+    <div class="tl"><span>Input ${F(t.input)}</span><span>Output ${F(t.output)}</span><span>Cache Read ${F(t.cache_read)}</span><span>Cache Create ${F(t.cache_creation)}</span></div>
+    <div class="tb" style="height:10px"><div class="ts" style="width:${P(t.input,total)};background:${TC.input}"></div><div class="ts" style="width:${P(t.output,total)};background:${TC.output}"></div><div class="ts" style="width:${P(t.cache_read,total)};background:${TC.cache_read}"></div><div class="ts" style="width:${P(t.cache_creation,total)};background:${TC.cache_creation}"></div></div></div>`;
+
+  // File tree
+  h+=fileTree(name);
+
+  // File viewer target
+  h+=`<div id="fileViewer"></div>`;
+
+  // Memory
+  if(projMem.length){
+    h+=`<div class="p" style="margin-bottom:10px"><div class="pt">Memory (${projMem.length})</div><div style="display:flex;flex-wrap:wrap;gap:5px">`;
+    projMem.forEach(m=>{h+=`<div class="mc" onclick="this.querySelector('.mc-body').classList.toggle('h')" style="width:calc(50% - 3px)"><div style="display:flex;justify-content:space-between"><span style="font-weight:600">${m.name}</span><span class="m" style="font-size:8px;color:var(--dim)">${m.lines}L | ${m.modified.slice(0,10)}</span></div><div class="mc-body h" style="margin-top:4px;white-space:pre-wrap;max-height:180px;overflow-y:auto;color:var(--dim)">${esc(m.content.slice(0,600))}</div></div>`});
+    h+=`</div></div>`;
+  }
+
+  // Tools + Sessions
+  h+=`<div class="g2"><div class="p"><div class="pt">Tools</div><div class="bc" id="pdT"></div></div><div class="p"><div class="pt">Sessions (${p.session_count})</div><div class="sl" id="pdS"></div></div></div>`;
+
+  $('v-project').innerHTML=h;
+
+  bar($('pdT'),Object.entries(p.total_tool_calls).map(([n,c])=>({n,c})).sort((a,b)=>b.c-a.c),i=>CL[i%CL.length]);
+
+  const sess=D.sessions.filter(s=>s.project===name).sort((a,b)=>st(b)-st(a));
+  $('pdS').innerHTML=sess.map((s,i)=>{
+    const sv=st(s);const prompt=s.first_prompt?s.first_prompt.slice(0,45)+'..':'';
+    const topT=Object.entries(s.tool_calls).sort(([,a],[,b])=>b-a).slice(0,3).map(([n])=>n).join(', ');
+    return`<div class="si"><div class="sd" style="background:${CL[i%CL.length]}"></div><span class="m" style="min-width:60px;color:var(--dim)">${s.session_id.slice(0,8)}</span><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dim)" title="${esc(s.first_prompt||'')}">${prompt||topT||s.message_count+' msgs'}</span><span class="m" style="font-weight:600;min-width:60px;text-align:right">${F(sv)}</span></div>`}).join('');
+}
+
+// === TOKENS ===
+function rTokens(){
+  const t=D.summary.total_tokens,gt=D.summary.grand_total_tokens;
+  let h=kpi([['Grand Total',F(gt)],['Input',F(t.input),P(t.input,gt)],['Output',F(t.output),P(t.output,gt)],['Cache Read',F(t.cache_read),P(t.cache_read,gt)],['Cache Create',F(t.cache_creation),P(t.cache_creation,gt)],['Effective',F(t.input+t.output),'excl. cache']]);
+  h+=`<div class="g2"><div class="p"><div class="pt">Tokens by Project</div><div class="bc" id="tP"></div></div><div class="p"><div class="pt">Output by Project</div><div class="bc" id="tO"></div></div></div>`;
+  h+=`<div class="p" style="margin-bottom:10px"><div class="pt">Hourly Token Usage (by hour of day)</div><div class="dc" style="height:120px" id="tHT"></div><div class="hl" id="tHL"></div></div>`;
+  h+=`<div class="p" style="margin-bottom:10px"><div class="pt">Daily-Hourly Timeline (recent 7 days)</div><div style="overflow-x:auto"><div class="dc" style="height:100px;min-width:600px" id="tDHT"></div><div class="hl" style="min-width:600px" id="tDHL"></div></div></div>`;
+  h+=`<div class="g2"><div class="p"><div class="pt">Cache Efficiency (%)</div><div class="bc" id="tC"></div></div><div class="p"><div class="pt">Top Sessions</div><div class="sl" id="tS"></div></div></div>`;
+  $('v-tokens').innerHTML=h;
+
+  bar($('tP'),Object.values(D.projects).map(p=>({n:p.name,c:pt(p)})).sort((a,b)=>b.c-a.c),i=>CL[i%CL.length]);
+  bar($('tO'),Object.values(D.projects).map(p=>({n:p.name,c:p.total_tokens.output})).sort((a,b)=>b.c-a.c),i=>['#ff6b6b','#e056a0','#fd79a8','#ff9f43','#ffd93d'][i%5]);
+  bar($('tC'),Object.values(D.projects).map(p=>{const tot=p.total_tokens.cache_read+p.total_tokens.cache_creation+p.total_tokens.input;return{n:p.name,c:tot>0?Math.round(p.total_tokens.cache_read/tot*100):0}}).sort((a,b)=>b.c-a.c),i=>['#4ecdc4','#6bcb77','#7c6aef','#56b4e0'][i%4],n=>n+'%');
+
+  $('tS').innerHTML=[...D.sessions].sort((a,b)=>st(b)-st(a)).slice(0,18).map((s,i)=>`<div class="si"><div class="sd" style="background:${CL[i%CL.length]}"></div><span class="m" style="min-width:80px;font-weight:600">${s.project}</span><span style="flex:1;color:var(--dim)">${s.session_id.slice(0,8)} | ${s.message_count} msgs</span><span class="m" style="font-weight:600;min-width:60px;text-align:right">${F(st(s))}</span></div>`).join('');
+
+  // Hourly token chart (0-23h)
+  const ht=D.summary.hourly_tokens||{};
+  const hrs=Array.from({length:24},(_,i)=>{const h=ht[String(i)]||{};return{h:i,input:h.input||0,output:h.output||0,cache_read:h.cache_read||0,cache_creation:h.cache_creation||0}});
+  hrs.forEach(h=>h.total=h.input+h.output+h.cache_read+h.cache_creation);
+  const mxH=Math.max(...hrs.map(h=>h.total),1);
+  $('tHT').innerHTML=hrs.map(h=>{
+    const pct=h.total/mxH*100;
+    const iP=h.total?h.input/h.total*100:0,oP=h.total?h.output/h.total*100:0,crP=h.total?h.cache_read/h.total*100:0,ccP=h.total?h.cache_creation/h.total*100:0;
+    return`<div class="db"><div class="dbar" style="height:${Math.max(2,pct)}%;display:flex;flex-direction:column;border-radius:2px 2px 0 0;overflow:hidden" data-t="${h.h}:00 | ${F(h.total)} (in:${F(h.input)} out:${F(h.output)} cache:${F(h.cache_read)})"><div style="flex:${crP};background:#4ecdc4"></div><div style="flex:${ccP};background:#ffd93d"></div><div style="flex:${iP};background:#7c6aef"></div><div style="flex:${oP};background:#ff6b6b"></div></div></div>`}).join('');
+  $('tHL').innerHTML=hrs.map(h=>`<span>${h.h}</span>`).join('');
+
+  // Daily-hourly timeline (recent 7 days)
+  const dht=D.summary.daily_hourly_tokens||{};
+  const dhKeys=Object.keys(dht).sort();
+  const recent7=dhKeys.slice(-168); // 7 days * 24h
+  if(recent7.length){
+    const vals=recent7.map(k=>{const v=dht[k];return{k,total:(v.input||0)+(v.output||0)+(v.cache_read||0)+(v.cache_creation||0),input:v.input||0,output:v.output||0,cache_read:v.cache_read||0}});
+    const mxDH=Math.max(...vals.map(v=>v.total),1);
+    $('tDHT').innerHTML=vals.map(v=>{
+      const pct=v.total/mxDH*100;
+      const hr=v.k.split(' ')[1];
+      const isNewDay=hr==='00';
+      return`<div class="db" style="${isNewDay?'border-left:1px solid var(--bd)':''}"><div class="dbar" style="height:${Math.max(1,pct)}%;background:${v.output>v.input?'var(--ac3)':'var(--ac)'}" data-t="${v.k}h | ${F(v.total)}"></div></div>`}).join('');
+    // Labels: show date at midnight, hour at 6h intervals
+    $('tDHL').innerHTML=vals.map(v=>{const[d,h]=v.k.split(' ');if(h==='00')return`<span style="font-weight:700;color:var(--ac2)">${d.slice(5)}</span>`;if(h==='06'||h==='12'||h==='18')return`<span>${h}</span>`;return`<span></span>`}).join('');
+  }
+}
+
+// === TOOLS ===
+function rTools(){
+  const allT={},builtinT={},mcpT={};let tB=0,tM=0,tA=0;
+  D.sessions.forEach(s=>{Object.entries(s.tool_calls).forEach(([n,c])=>{allT[n]=(allT[n]||0)+c;if(n.startsWith('mcp__'))mcpT[n.replace(/^mcp__/,'').replace(/__/g,'/')]=(mcpT[n.replace(/^mcp__/,'').replace(/__/g,'/')]||0)+c;else if(n!=='Agent')builtinT[n]=(builtinT[n]||0)+c});tB+=s.tool_types.builtin;tM+=s.tool_types.mcp;tA+=s.tool_types.agent});
+  const tC=tB+tM+tA;
+
+  let h=kpi([['Total',F(tC)],['Built-in',F(tB),P(tB,tC)],['MCP',F(tM),P(tM,tC)],['Agent',F(tA),P(tA,tC)],['Unique',Object.keys(allT).length],['Avg/Session',F(Math.round(tC/Math.max(D.sessions.length,1)))]]);
+  h+=`<div class="g3"><div class="p"><div class="pt">Built-in</div><div class="bc" id="ttB"></div></div><div class="p"><div class="pt">MCP</div><div class="bc" id="ttM"></div></div><div class="p"><div class="pt">Types</div><div class="dw" id="ttD"></div></div></div>`;
+  $('v-tools').innerHTML=h;
+
+  bar($('ttB'),Object.entries(builtinT).map(([n,c])=>({n,c})).sort((a,b)=>b.c-a.c),i=>CL[i%CL.length]);
+  bar($('ttM'),Object.entries(mcpT).map(([n,c])=>({n,c})).sort((a,b)=>b.c-a.c),i=>['#4ecdc4','#7c6aef','#6bcb77','#ffd93d','#ff6b6b'][i%5]);
+  donut($('ttD'),[['Built-in',tB,'#7c6aef'],['MCP',tM,'#4ecdc4'],['Agent',tA,'#ff6b6b']],tC);
+}
+
+// Load
+fetch('session-analysis.json').then(r=>r.json()).then(d=>{
+  D=d;$('ld').classList.add('h');$('side').classList.remove('h');$('main').classList.remove('h');
+  $('genAt').textContent='Updated: '+(d.generated_at||'').slice(0,16);
+  buildSide();rOverview();rTokens();rTools();
+}).catch(()=>{$('ld').innerHTML='<div style="text-align:center;color:var(--ac3)">Failed to load. Run:<br><code class="m" style="font-size:11px;color:var(--dim)">python3 ~/.claude/dashboard/analyze-sessions.py && sh ~/.claude/dashboard/serve.sh</code></div>'});
+</script>
+</body>
+</html>
